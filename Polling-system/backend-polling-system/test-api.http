@@ -1,0 +1,215 @@
+### Polling System API Tests
+### Use REST Client extension in VS Code or import to Postman
+
+@baseUrl = http://localhost:3000
+@adminToken = YOUR_ADMIN_TOKEN_HERE
+@userToken = YOUR_USER_TOKEN_HERE
+@pollId = YOUR_POLL_ID_HERE
+@optionId = YOUR_OPTION_ID_HERE
+
+###############################################
+# AUTHENTICATION
+###############################################
+
+### 1. Register Admin User
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Admin User",
+  "email": "admin@test.com",
+  "password": "admin123",
+  "role": "admin"
+}
+
+### 2. Register Regular User
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Regular User",
+  "email": "user@test.com",
+  "password": "user123",
+  "role": "user"
+}
+
+### 3. Login as Admin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@test.com",
+  "password": "admin123"
+}
+
+### 4. Login as User
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "user@test.com",
+  "password": "user123"
+}
+
+###############################################
+# ADMIN OPERATIONS
+###############################################
+
+### 5. Create Public Poll (Admin)
+POST {{baseUrl}}/polls
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "Favorite Programming Language?",
+  "description": "Vote for your favorite language",
+  "isPublic": true,
+  "expiresInMinutes": 60,
+  "options": [
+    { "text": "JavaScript" },
+    { "text": "Python" },
+    { "text": "Java" },
+    { "text": "Go" }
+  ]
+}
+
+### 6. Create Private Poll (Admin)
+POST {{baseUrl}}/polls
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "Team Decision",
+  "description": "Internal team poll",
+  "isPublic": false,
+  "expiresInMinutes": 120,
+  "options": [
+    { "text": "Option A" },
+    { "text": "Option B" }
+  ],
+  "invitedUserIds": []
+}
+
+### 7. Update Poll (Admin)
+PUT {{baseUrl}}/polls/{{pollId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "Updated: Favorite Programming Language?",
+  "description": "Updated description",
+  "options": [
+    { "text": "TypeScript" },
+    { "text": "Python" },
+    { "text": "Rust" }
+  ]
+}
+
+### 8. Get My Polls (Admin)
+GET {{baseUrl}}/polls/my
+Authorization: Bearer {{adminToken}}
+
+### 9. Delete Poll (Admin)
+DELETE {{baseUrl}}/polls/{{pollId}}
+Authorization: Bearer {{adminToken}}
+
+###############################################
+# USER OPERATIONS
+###############################################
+
+### 10. List All Active Polls (User)
+GET {{baseUrl}}/polls
+Authorization: Bearer {{userToken}}
+
+### 11. View Poll Details (User)
+GET {{baseUrl}}/polls/{{pollId}}
+Authorization: Bearer {{userToken}}
+
+### 12. Cast Vote (User)
+POST {{baseUrl}}/polls/{{pollId}}/vote
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "optionId": "{{optionId}}"
+}
+
+### 13. View Poll Results (User)
+GET {{baseUrl}}/polls/{{pollId}}/results
+Authorization: Bearer {{userToken}}
+
+###############################################
+# ERROR SCENARIOS
+###############################################
+
+### 14. Try to vote twice (should fail)
+POST {{baseUrl}}/polls/{{pollId}}/vote
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "optionId": "{{optionId}}"
+}
+
+### 15. Try to create poll as user (should fail - 403)
+POST {{baseUrl}}/polls
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "title": "Test Poll",
+  "isPublic": true,
+  "expiresInMinutes": 60,
+  "options": [
+    { "text": "Option 1" },
+    { "text": "Option 2" }
+  ]
+}
+
+### 16. Try to access without token (should fail - 401)
+GET {{baseUrl}}/polls
+
+### 17. Try to create poll with invalid expiry (should fail - 400)
+POST {{baseUrl}}/polls
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "Invalid Poll",
+  "isPublic": true,
+  "expiresInMinutes": 150,
+  "options": [
+    { "text": "Option 1" },
+    { "text": "Option 2" }
+  ]
+}
+
+### 18. Try to create poll with only 1 option (should fail - 400)
+POST {{baseUrl}}/polls
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "Invalid Poll",
+  "isPublic": true,
+  "expiresInMinutes": 60,
+  "options": [
+    { "text": "Only Option" }
+  ]
+}
+
+###############################################
+# WORKFLOW TEST
+###############################################
+
+### Complete Workflow:
+# 1. Register admin & user
+# 2. Login both
+# 3. Admin creates poll
+# 4. User lists polls
+# 5. User views poll details
+# 6. User casts vote
+# 7. User views results (after voting)
+# 8. Admin views their polls
+# 9. Admin updates poll (if not expired)
+# 10. Admin deletes poll

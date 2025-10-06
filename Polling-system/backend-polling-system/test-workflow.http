@@ -1,0 +1,186 @@
+### Complete Polling Workflow - Manual Testing
+### This file demonstrates the complete workflow using REST Client extension
+
+@baseUrl = http://localhost:3000
+@adminEmail = admin@admin.com
+@adminPassword = admin@123
+@userEmail = user@gmail.com
+@userPassword = user@123
+
+### ============================================
+### STEP 1: ADMIN LOGIN
+### ============================================
+
+# @name adminLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### Extract admin token
+@adminToken = {{adminLogin.response.body.access_token}}
+
+### ============================================
+### STEP 2: ADMIN CREATES A POLL
+### ============================================
+
+# @name createPoll
+POST {{baseUrl}}/polls
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "title": "Favorite Programming Language 2025",
+  "description": "Vote for your favorite programming language",
+  "isPublic": true,
+  "expiresInMinutes": 120,
+  "options": [
+    { "text": "JavaScript" },
+    { "text": "TypeScript" },
+    { "text": "Python" },
+    { "text": "Go" }
+  ]
+}
+
+### Extract poll ID and option IDs
+@pollId = {{createPoll.response.body.id}}
+@option1Id = {{createPoll.response.body.options[0].id}}
+@option2Id = {{createPoll.response.body.options[1].id}}
+@option3Id = {{createPoll.response.body.options[2].id}}
+@option4Id = {{createPoll.response.body.options[3].id}}
+
+### ============================================
+### STEP 3: USER LOGIN
+### ============================================
+
+# @name userLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{userEmail}}",
+  "password": "{{userPassword}}"
+}
+
+### Extract user token
+@userToken = {{userLogin.response.body.access_token}}
+
+### ============================================
+### STEP 4: USER FETCHES AVAILABLE POLLS
+### ============================================
+
+GET {{baseUrl}}/polls
+Authorization: Bearer {{userToken}}
+
+### ============================================
+### STEP 5: USER VOTES ON THE POLL
+### ============================================
+
+# @name castVote
+POST {{baseUrl}}/polls/{{pollId}}/vote
+Content-Type: application/json
+Authorization: Bearer {{userToken}}
+
+{
+  "optionId": "{{option2Id}}"
+}
+
+### ============================================
+### STEP 6: VERIFY VOTE (Should fail - already voted)
+### ============================================
+
+POST {{baseUrl}}/polls/{{pollId}}/vote
+Content-Type: application/json
+Authorization: Bearer {{userToken}}
+
+{
+  "optionId": "{{option3Id}}"
+}
+
+### ============================================
+### STEP 7: VIEW POLL RESULTS
+### ============================================
+
+GET {{baseUrl}}/polls/{{pollId}}/results
+Authorization: Bearer {{userToken}}
+
+### ============================================
+### STEP 8: VIEW POLL DETAILS
+### ============================================
+
+GET {{baseUrl}}/polls/{{pollId}}
+Authorization: Bearer {{userToken}}
+
+### ============================================
+### ADDITIONAL TESTS
+### ============================================
+
+### Create a Private Poll
+# @name createPrivatePoll
+POST {{baseUrl}}/polls
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "title": "Private Team Survey",
+  "description": "Internal team feedback",
+  "isPublic": false,
+  "expiresInMinutes": 60,
+  "options": [
+    { "text": "Strongly Agree" },
+    { "text": "Agree" },
+    { "text": "Neutral" },
+    { "text": "Disagree" }
+  ],
+  "invitedUserIds": []
+}
+
+### Get All Users (Admin only)
+GET {{baseUrl}}/auth/users
+Authorization: Bearer {{adminToken}}
+
+### Get Admin's Polls
+GET {{baseUrl}}/polls/my
+Authorization: Bearer {{adminToken}}
+
+### Update Poll (Admin only)
+PUT {{baseUrl}}/polls/{{pollId}}
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "title": "Updated: Favorite Programming Language 2025",
+  "description": "Updated description"
+}
+
+### Delete Poll (Admin only)
+# DELETE {{baseUrl}}/polls/{{pollId}}
+# Authorization: Bearer {{adminToken}}
+
+### ============================================
+### ERROR CASES
+### ============================================
+
+### Vote without authentication (should fail)
+POST {{baseUrl}}/polls/{{pollId}}/vote
+Content-Type: application/json
+
+{
+  "optionId": "{{option1Id}}"
+}
+
+### Vote with invalid option ID (should fail)
+POST {{baseUrl}}/polls/{{pollId}}/vote
+Content-Type: application/json
+Authorization: Bearer {{userToken}}
+
+{
+  "optionId": "00000000-0000-0000-0000-000000000000"
+}
+
+### Access non-existent poll (should fail)
+GET {{baseUrl}}/polls/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{userToken}}
